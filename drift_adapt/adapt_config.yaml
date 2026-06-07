@@ -1,0 +1,318 @@
+### adapt_config.yaml
+### GCN-TCN 概念漂移自适应超参配置
+### 与原 config.yaml 互不干扰，作为独立配置文件加载
+##
+### ── 数据路径（与 config.yaml 保持一致）──────────────
+##output_dir: ./data/processed_data
+##model_save_path: gcntcn_best.pth
+##adapted_model_path: gcntcn_adapted.pth
+##
+### ── 原始模型超参（需与训练时一致）──────────────────
+##hidden_dim: 128
+##window_size: 16
+##dropout: 0.1302
+##batch_size: 32
+##
+### ── T9：参数冻结策略 ─────────────────────────────────
+##freeze_gcn: true
+##freeze_tcn_first_half: true
+##
+### ── T10：漂移数据缓冲区 ──────────────────────────────
+##buffer_capacity: 100
+##ref_buffer_capacity: 50
+##min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+##min_total_to_adapt: 20
+##
+### ── T11：GRPO 多响应采样 ─────────────────────────────
+##G: 8
+##grpo_lr: 0.0003
+##grpo_epochs: 3
+##grad_clip: 1.0
+##
+### ── T12：参考模型 ────────────────────────────────────
+##ref_update_interval: 50
+##
+### ── GRPO 稳定性参数 ───────────────────────────────────
+##kl_beta: 0.5                  # KL 正则权重（越大越保守，防崩塌）
+##moderate_cooldown: 15            # 触发间隔步数
+##
+### ── 早停与学习率衰减 ─────────────────────────────────
+##early_stop_patience: 3           # 连续几轮不降则回滚
+##lr_decay: 0.85                   # 每次 adapt 后学习率乘以该系数
+##lr_min: 0.00001                  # 学习率下限
+##
+### ── T5：化验标签奖励 ─────────────────────────────────
+##lab_sigma: 0.05
+##
+### ── T6：工艺约束奖励 ─────────────────────────────────
+##proc_y_min: 0.0
+##proc_y_max: 1.0
+##proc_rate_max: 0.15
+##proc_smooth_window: 5
+##
+### ── T8：奖励权重 ─────────────────────────────────────
+##alpha: 0.5
+##beta: 0.3
+##gamma: 0.2
+##
+### ── T1：特征统计监控 ─────────────────────────────────
+##feature_window: 50
+##stat_z_thresh: 3.0
+##
+### ── T2：MMD 检验 ─────────────────────────────────────
+##mmd_window: 80
+##mmd_thresh: 0.05
+##
+### ── T3：残差 CUSUM ───────────────────────────────────
+##residual_window: 30
+##cusum_thresh: 5.0
+##cusum_slack: 0.5
+##
+### ── 化验频率模拟 ─────────────────────────────────────
+### 每隔多少个在线样本出现一次化验标签（模拟实际化验频率）
+### 值越小 = 化验越频繁 = SEVERE 触发越快
+### 实际部署时删掉此参数，改为从真实化验数据流中读取标签
+##lab_interval: 1                  # 每步都有标签（加速触发验证）
+##
+### ── 触发阈值（根据实际数据量调整）────────────────────
+### 如果测试集小，适当降低这两个值让微调能被触发
+##min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+##min_total_to_adapt: 10       # 覆盖上方同名参数
+##
+### ── 日志 ─────────────────────────────────────────────
+##log_interval: 10
+##
+### ── 人工漂移注入（仅用于离线验证，真实部署时设为 0）────────
+### 对 test_data 特征注入系统性偏移 + 噪声，模拟季节/原料变化
+### 设为 0 表示使用真实漂移数据（不注入）
+##drift_shift: 0.15          # 特征系统性偏移幅度（归一化空间，0.15≈实际约15%量程偏移）
+##drift_noise_std: 0.05      # 叠加噪声标准差
+##
+### ── 实验一：IDG 归因驱动漂移定位 ─────────────────────────
+##idg_n_prechar:           8     # 预表征步数 N（估计 logit-α 曲线形状）
+##idg_n_total:            15     # 总采样步数 M（决策区域集中采样）
+##idg_ref_samples:        40     # 离线阶段采样数（越多越稳定，越慢）
+##idg_attr_drift_thresh:  0.15   # 节点归因漂移量阈值
+##idg_top_k_nodes:         3     # 报告 Top-K 漂移节点
+##idg_drift_ratio_thresh:  0.3   # 超阈值节点比例超过此值才触发信号
+##idg_update_every:         5    # 每隔多少有标签样本更新一次归因
+##idg_history_len:         10    # 归因平滑窗口长度
+#
+## adapt_config.yaml
+## GCN-TCN 概念漂移自适应超参配置
+## 与原 config.yaml 互不干扰，作为独立配置文件加载
+#
+## ── 数据路径（与 config.yaml 保持一致）──────────────
+#output_dir: ./data/processed_data
+#model_save_path: gcntcn_best.pth
+#adapted_model_path: gcntcn_adapted.pth
+#
+## ── 原始模型超参（需与训练时一致）──────────────────
+#hidden_dim: 128
+#window_size: 16
+#dropout: 0.1302
+#batch_size: 32
+#
+## ── T9：参数冻结策略 ─────────────────────────────────
+#freeze_gcn: true
+#freeze_tcn_first_half: true
+#
+## ── T10：漂移数据缓冲区 ──────────────────────────────
+#buffer_capacity: 100
+#ref_buffer_capacity: 50
+#min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+#min_total_to_adapt: 20
+#
+## ── T11：GRPO 多响应采样 ─────────────────────────────
+#G: 8
+#grpo_lr: 0.0003
+#grpo_epochs: 3
+#grad_clip: 1.0
+#
+## ── T12：参考模型 ────────────────────────────────────
+#ref_update_interval: 50
+#
+## ── GRPO 稳定性参数 ───────────────────────────────────
+#kl_beta: 0.5                  # KL 正则权重（越大越保守，防崩塌）
+#moderate_cooldown: 15            # 触发间隔步数
+#
+## ── 早停与学习率衰减 ─────────────────────────────────
+#early_stop_patience: 3           # 连续几轮不降则回滚
+#lr_decay: 0.85                   # 每次 adapt 后学习率乘以该系数
+#lr_min: 0.00001                  # 学习率下限
+#
+## ── T5：化验标签奖励 ─────────────────────────────────
+#lab_sigma: 0.05
+#
+## ── T6：工艺约束奖励 ─────────────────────────────────
+#proc_y_min: 0.0
+#proc_y_max: 1.0
+#proc_rate_max: 0.15
+#proc_smooth_window: 5
+#
+## ── T8：奖励权重 ─────────────────────────────────────
+#alpha: 0.5
+#beta: 0.3
+#gamma: 0.2
+#
+## ── T1：特征统计监控 ─────────────────────────────────
+#feature_window: 50
+#stat_z_thresh: 3.0
+#
+## ── T2：MMD 检验 ─────────────────────────────────────
+#mmd_window: 80
+#mmd_thresh: 0.05
+#
+## ── T3：残差 CUSUM ───────────────────────────────────
+#residual_window: 30
+#cusum_thresh: 5.0
+#cusum_slack: 0.5
+#
+## ── 化验频率模拟 ─────────────────────────────────────
+## 每隔多少个在线样本出现一次化验标签（模拟实际化验频率）
+## 值越小 = 化验越频繁 = SEVERE 触发越快
+## 实际部署时删掉此参数，改为从真实化验数据流中读取标签
+#lab_interval: 1                  # 每步都有标签（加速触发验证）
+#
+## ── 触发阈值（根据实际数据量调整）────────────────────
+## 如果测试集小，适当降低这两个值让微调能被触发
+#min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+#min_total_to_adapt: 10       # 覆盖上方同名参数
+#
+## ── 日志 ─────────────────────────────────────────────
+#log_interval: 10
+#
+## ── 人工漂移注入（仅用于离线验证，真实部署时设为 0）────────
+## 对 test_data 特征注入系统性偏移 + 噪声，模拟季节/原料变化
+## 设为 0 表示使用真实漂移数据（不注入）
+#drift_shift: 0.15          # 特征系统性偏移幅度（归一化空间，0.15≈实际约15%量程偏移）
+#drift_noise_std: 0.05      # 叠加噪声标准差
+#
+## ── 实验一：IDG 归因驱动漂移定位 ─────────────────────────
+#idg_n_prechar:           8     # 预表征步数 N（估计 logit-α 曲线形状）
+#idg_n_total:            15     # 总采样步数 M（决策区域集中采样）
+#idg_ref_samples:        40     # 离线阶段采样数（越多越稳定，越慢）
+#idg_attr_drift_thresh:  0.15   # 节点归因漂移量阈值
+#idg_top_k_nodes:         3     # 报告 Top-K 漂移节点
+#idg_drift_ratio_thresh:  0.3   # 超阈值节点比例超过此值才触发信号
+#idg_update_every:         5    # 每隔多少有标签样本更新一次归因
+#idg_history_len:         10    # 归因平滑窗口长度
+#
+## ── 实验二：IDG 归因驱动动态参数冻结 ─────────────────────
+#dyn_freeze_low_thresh:  0.08   # 均值漂移 ≤ 此值 → 只更新FC
+##dyn_freeze_high_thresh: 0.18   # 均值漂移 > 此值 → 全部解冻（降低阈值，根据实验一数据调整）
+
+
+# adapt_config.yaml
+# GCN-TCN 概念漂移自适应超参配置
+# 与原 config.yaml 互不干扰，作为独立配置文件加载
+
+# ── 数据路径（与 config.yaml 保持一致）──────────────
+output_dir: ./data/processed_data
+model_save_path: gcntcn_best.pth
+adapted_model_path: gcntcn_adapted.pth
+
+# ── 原始模型超参（需与训练时一致）──────────────────
+hidden_dim: 128
+window_size: 16
+dropout: 0.1302
+batch_size: 32
+
+# ── T9：参数冻结策略 ─────────────────────────────────
+freeze_gcn: true
+freeze_tcn_first_half: true
+
+# ── T10：漂移数据缓冲区 ──────────────────────────────
+buffer_capacity: 100
+ref_buffer_capacity: 50
+min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+min_total_to_adapt: 20
+
+# ── T11：GRPO 多响应采样 ─────────────────────────────
+G: 8
+grpo_lr: 0.0003
+grpo_epochs: 3
+grad_clip: 1.0
+
+# ── T12：参考模型 ────────────────────────────────────
+ref_update_interval: 50
+
+# ── GRPO 稳定性参数 ───────────────────────────────────
+kl_beta: 0.5                  # KL 正则权重（越大越保守，防崩塌）
+moderate_cooldown: 15            # 触发间隔步数
+
+# ── 早停与学习率衰减 ─────────────────────────────────
+early_stop_patience: 3           # 连续几轮不降则回滚
+lr_decay: 0.85                   # 每次 adapt 后学习率乘以该系数
+lr_min: 0.00001                  # 学习率下限
+
+# ── T5：化验标签奖励 ─────────────────────────────────
+lab_sigma: 0.05
+
+# ── T6：工艺约束奖励 ─────────────────────────────────
+proc_y_min: 0.0
+proc_y_max: 1.0
+proc_rate_max: 0.15
+proc_smooth_window: 5
+
+# ── T8：奖励权重 ─────────────────────────────────────
+alpha: 0.5
+beta: 0.3
+gamma: 0.2
+
+# ── T1：特征统计监控 ─────────────────────────────────
+feature_window: 50
+stat_z_thresh: 3.0
+
+# ── T2：MMD 检验 ─────────────────────────────────────
+mmd_window: 80
+mmd_thresh: 0.05
+
+# ── T3：残差 CUSUM ───────────────────────────────────
+residual_window: 30
+cusum_thresh: 5.0
+cusum_slack: 0.5
+
+# ── 化验频率模拟 ─────────────────────────────────────
+# 每隔多少个在线样本出现一次化验标签（模拟实际化验频率）
+# 值越小 = 化验越频繁 = SEVERE 触发越快
+# 实际部署时删掉此参数，改为从真实化验数据流中读取标签
+lab_interval: 1                  # 每步都有标签（加速触发验证）
+
+# ── 触发阈值（根据实际数据量调整）────────────────────
+# 如果测试集小，适当降低这两个值让微调能被触发
+min_labeled_to_adapt: 10         # 至少10个化验标签再触发，保证梯度质量
+min_total_to_adapt: 10       # 覆盖上方同名参数
+
+# ── 日志 ─────────────────────────────────────────────
+log_interval: 10
+
+# ── 人工漂移注入（仅用于离线验证，真实部署时设为 0）────────
+# 对 test_data 特征注入系统性偏移 + 噪声，模拟季节/原料变化
+# 设为 0 表示使用真实漂移数据（不注入）
+drift_shift: 0.15          # 特征系统性偏移幅度（归一化空间，0.15≈实际约15%量程偏移）
+drift_noise_std: 0.05      # 叠加噪声标准差
+
+# ── 实验一：IDG 归因驱动漂移定位 ─────────────────────────
+idg_n_prechar:           8     # 预表征步数 N（估计 logit-α 曲线形状）
+idg_n_total:            15     # 总采样步数 M（决策区域集中采样）
+idg_ref_samples:        40     # 离线阶段采样数（越多越稳定，越慢）
+idg_attr_drift_thresh:  0.15   # 节点归因漂移量阈值
+idg_top_k_nodes:         3     # 报告 Top-K 漂移节点
+idg_drift_ratio_thresh:  0.3   # 超阈值节点比例超过此值才触发信号
+idg_update_every:         5    # 每隔多少有标签样本更新一次归因
+idg_history_len:         10    # 归因平滑窗口长度
+
+# ── 实验二：IDG 归因驱动动态参数冻结 ─────────────────────
+dyn_freeze_low_thresh:  0.08   # 均值漂移 ≤ 此值 → 只更新FC
+dyn_freeze_high_thresh: 0.18   # 均值漂移 > 此值 → 全部解冻（降低阈值，根据实验一数据调整）
+
+# ── 实验三：IDG 归因加权 GRPO ─────────────────────────
+# 归因权重温度参数：τ 越小权重越集中在高归因节点
+# τ=0.3 时 Top节点权重约为 Min节点的 3~5 倍
+attr_weight_temperature: 0.3
+attr_weight_min:         0.05   # 最小权重下限（防止某节点完全被忽略）
+
+# ── 重训基线实验专用 ─────────────────────────────────
+# data_processing_retrain.py 的输出目录
+retrain_data_dir: ./data/retrain_processed_data

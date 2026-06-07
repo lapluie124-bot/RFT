@@ -1,0 +1,33 @@
+{
+  "window_size": 16,
+  "train_ratio": 0.7,
+  "val_ratio": 0.15,
+  "test_ratio": 0.15,
+  "drift_shift": 0.15,
+  "drift_noise_std": 0.05,
+  "drift_seed": 42,
+  "n_orig_samples": 1211,
+  "n_combined_windows": 1701,
+  "train_size": 1190,
+  "val_size": 255,
+  "test_size": 256,
+  "feature_cols": [
+    "蒸汽开度/%",
+    "釜温",
+    "中温",
+    "顶温",
+    "回流比",
+    "精馏釜液位/cm",
+    "V02121A液位/cm",
+    "V02122A液位/cm",
+    "V02123A液位/cm",
+    "V02123B液位/cm",
+    "time_delta_hours",
+    "time_diff_hours"
+  ],
+  "target_range": {
+    "min": 0.0,
+    "max": 100.0
+  },
+  "note": "合并数据集：旧工况归一化特征 + 新工况（旧工况+shift+noise）归一化特征，标签不注入漂移，scaler 基于旧工况数据 fit"
+}
